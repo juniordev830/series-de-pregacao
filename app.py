@@ -1,5 +1,8 @@
 'Distribua sermões em datas semanais e pule dias reservados para outras atividades.'
 
+import re
+from datetime import date, timedelta
+
 
 def texto(value):
     if not isinstance(value, str) or not value.strip():
@@ -18,8 +21,14 @@ def inteiro(value, minimo=0):
         raise ValueError(f"Use um número inteiro a partir de {minimo}.")
     return value
 
-
-from datetime import date, timedelta
+def data_iso(value, campo):
+    raw = texto(value)
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw):
+        raise ValueError(f"{campo}: use uma data no formato AAAA-MM-DD.")
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as exc:
+        raise ValueError(f"{campo}: data inexistente no calendário.") from exc
 
 
 def run(data):
@@ -27,12 +36,12 @@ def run(data):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["mensagens"], list) or any(not isinstance(item, dict) for item in data["mensagens"]):
         raise ValueError("O campo mensagens deve ser uma lista de objetos.")
-    atual = date.fromisoformat(texto(data["inicio"]))
+    atual = data_iso(data["inicio"], "inicio")
     try:
         intervalo = timedelta(weeks=inteiro(data["intervalo_semanas"], 1))
     except OverflowError as exc:
         raise ValueError("O intervalo excede o limite do calendário.") from exc
-    bloqueios = {date.fromisoformat(dia) for dia in textos(data["bloqueios"])}
+    bloqueios = {data_iso(dia, "bloqueios") for dia in textos(data["bloqueios"])}
     agenda = []
     def proxima(dia):
         try:
