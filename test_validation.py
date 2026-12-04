@@ -24,6 +24,30 @@ class InputValidationTest(unittest.TestCase):
         run(self.data)
         self.assertEqual(self.data, original)
 
+    def test_inicio_and_bloqueios_require_extended_calendar_dates(self):
+        for field in ('inicio', 'bloqueios'):
+            for date_value in ('20261206', '2026-W49-7', '2026-12-6', '2026-02-29'):
+                with self.subTest(field=field, date=date_value), self.assertRaisesRegex(ValueError, field):
+                    data = copy.deepcopy(self.data)
+                    data[field] = [date_value] if field == 'bloqueios' else date_value
+                    run(data)
+
+    def test_bissexto_with_outer_spaces_is_still_accepted(self):
+        self.data['inicio'] = ' 2028-02-29 '
+        self.assertEqual(run(self.data)['agenda'][0]['data'], '2028-02-29')
+
+    def test_cli_rejects_compact_date_before_creating_json_or_csv(self):
+        self.data['inicio'] = '20261206'
+        for options in ([], ['--csv']):
+            with self.subTest(options=options):
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / 'app.py'), '-', *options],
+                    input=json.dumps(self.data), capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('AAAA-MM-DD', result.stderr)
+
     def test_invalid_json_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "invalid.json"
