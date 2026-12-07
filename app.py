@@ -87,9 +87,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
     parser.add_argument("--csv", action="store_true", help="Exportar as datas e passagens da série em CSV")
+    parser.add_argument("--desde", metavar="AAAA-MM-DD", help="Exibir datas a partir deste dia, inclusive")
+    parser.add_argument("--ate", metavar="AAAA-MM-DD", help="Exibir datas até este dia, inclusive")
     args = parser.parse_args()
 
     try:
+        desde = data_iso(args.desde, "--desde").isoformat() if args.desde is not None else None
+        ate = data_iso(args.ate, "--ate").isoformat() if args.ate is not None else None
+        if desde is not None and ate is not None and desde > ate:
+            raise ValueError("--desde deve ser anterior ou igual a --ate.")
         entrada = nullcontext(sys.stdin.buffer) if args.entrada == "-" else Path(args.entrada).open("rb")
         with entrada as source:
             raw = source.read(MAX_JSON_BYTES + 1)
@@ -103,6 +109,10 @@ def main():
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
         result = run(data)
+        if desde is not None or ate is not None:
+            agenda = [item for item in result["agenda"]
+                      if (desde is None or desde <= item["data"]) and (ate is None or item["data"] <= ate)]
+            result = {"agenda": agenda, "ultima_data": agenda[-1]["data"] if agenda else None}
     except RecursionError:
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
