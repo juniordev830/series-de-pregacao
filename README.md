@@ -17,6 +17,15 @@ python -m unittest -v
 
 Use datas no formato ISO AAAA-MM-DD. A série começa na data indicada, progride com a cadência escolhida em semanas e pula datas que coincidam com eventos.
 
+Para mostrar ou exportar só um período, passe `--desde` e/ou `--ate`. Os
+limites são inclusivos e não mudam o início nem os bloqueios da série. No JSON,
+`ultima_data` é a última data exibida ou `null` se não houver mensagens no período.
+As mesmas opções funcionam com `--csv` e com o JSON enviado ao conversor de calendário.
+
+```sh
+python app.py exemplo.json --desde 2026-12-13 --ate 2026-12-31
+```
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.
