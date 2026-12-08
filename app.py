@@ -31,7 +31,7 @@ def data_iso(value, campo):
         raise ValueError(f"{campo}: data inexistente no calendário.") from exc
 
 
-def run(data):
+def run(data, *, bloqueios_extras=()):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["mensagens"], list) or any(not isinstance(item, dict) for item in data["mensagens"]):
@@ -42,6 +42,7 @@ def run(data):
     except OverflowError as exc:
         raise ValueError("O intervalo excede o limite do calendário.") from exc
     bloqueios = {data_iso(dia, "bloqueios") for dia in textos(data["bloqueios"])}
+    bloqueios.update(bloqueios_extras)
     agenda = []
     def proxima(dia):
         try:
@@ -89,9 +90,12 @@ def main():
     parser.add_argument("--csv", action="store_true", help="Exportar as datas e passagens da série em CSV")
     parser.add_argument("--desde", metavar="AAAA-MM-DD", help="Exibir datas a partir deste dia, inclusive")
     parser.add_argument("--ate", metavar="AAAA-MM-DD", help="Exibir datas até este dia, inclusive")
+    parser.add_argument("--bloquear", action="append", default=[], metavar="AAAA-MM-DD",
+                        help="Adicionar uma data bloqueada só nesta execução (repetível)")
     args = parser.parse_args()
 
     try:
+        bloqueios_extras = [data_iso(dia, "--bloquear") for dia in args.bloquear]
         desde = data_iso(args.desde, "--desde").isoformat() if args.desde is not None else None
         ate = data_iso(args.ate, "--ate").isoformat() if args.ate is not None else None
         if desde is not None and ate is not None and desde > ate:
@@ -108,7 +112,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data)
+        result = run(data, bloqueios_extras=bloqueios_extras)
         if desde is not None or ate is not None:
             agenda = [item for item in result["agenda"]
                       if (desde is None or desde <= item["data"]) and (ate is None or item["data"] <= ate)]
