@@ -26,6 +26,11 @@ As mesmas opções funcionam com `--csv` e com o JSON enviado ao conversor de ca
 python app.py exemplo.json --desde 2026-12-13 --ate 2026-12-31
 ```
 
+Para testar reservas avulsas sem editar o JSON, repita
+`--bloquear AAAA-MM-DD` para cada data. Essas datas se somam aos bloqueios
+do arquivo durante a execução. Se você também usar `--desde` ou `--ate`,
+o recorte é feito depois de calcular a agenda com todos os bloqueios.
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.
