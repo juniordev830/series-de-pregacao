@@ -32,7 +32,8 @@ function calendario(relatorio) {
   if (!Array.isArray(relatorio?.agenda)) throw new Error('O relatório deve conter uma agenda.');
   const revisao = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Series de Pregacao//Agenda//PT-BR'];
-  for (const evento of relatorio.agenda) {
+  const primeiraOcorrencia = new Map();
+  for (const [indice, evento] of relatorio.agenda.entries()) {
     const { data, titulo, referencia } = evento;
     if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
       throw new Error('Data fora do formato AAAA-MM-DD.');
@@ -44,6 +45,14 @@ function calendario(relatorio) {
     const resumo = texto(titulo);
     const passagem = texto(referencia);
     const id = createHash('sha256').update(JSON.stringify([data, titulo, referencia])).digest('hex');
+    const posicao = indice + 1;
+    if (primeiraOcorrencia.has(id)) {
+      throw new Error(
+        'Evento ' + posicao + ': repetido; primeira ocorrência no evento ' +
+          primeiraOcorrencia.get(id) + '.',
+      );
+    }
+    primeiraOcorrencia.set(id, posicao);
     linhas.push('BEGIN:VEVENT', 'UID:' + id + '@series-de-pregacao',
       'DTSTAMP:' + revisao, 'DTSTART;VALUE=DATE:' + data.replace(/-/g, ''),
       'SUMMARY:' + resumo, 'DESCRIPTION:' + passagem, 'END:VEVENT');
