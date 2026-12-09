@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
@@ -47,3 +48,28 @@ class ExportacaoTest(unittest.TestCase):
         erro = self.exportar(b'{"agenda":[{"data":"2026-02-30","titulo":"A","referencia":"B"}]}')
         self.assertEqual(erro.returncode, 2)
         self.assertEqual(erro.stdout, b"")
+
+    def test_evento_repetido_nao_produz_calendario_parcial(self):
+        original = {
+            "data": "2026-12-20", "titulo": "Título fictício A", "referencia": "Referência A",
+        }
+        other = {**original, "titulo": "Título fictício B"}
+        agenda = {"agenda": [original, other, dict(original)]}
+        failed = self.exportar(json.dumps(agenda).encode())
+        self.assertEqual(failed.returncode, 2, failed.stderr)
+        self.assertEqual(failed.stdout, b"")
+        self.assertIn("Evento 3: repetido; primeira ocorrência no evento 1.".encode(), failed.stderr)
+        self.assertNotIn(b"Traceback", failed.stderr)
+
+        restored = self.exportar(json.dumps({"agenda": [original, other]}).encode())
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        unfolded = restored.stdout.replace(b"\r\n ", b"")
+        self.assertEqual(unfolded.count(b"BEGIN:VEVENT"), 2)
+        self.assertEqual(unfolded.count(b"DTSTART;VALUE=DATE:20261220"), 2)
+        ids = [line for line in unfolded.splitlines() if line.startswith(b"UID:")]
+        self.assertEqual(len(set(ids)), 2)
+        # The UID uses the same UTF-8 JSON representation as the original exporter.
+        for line, item in zip(ids, (original, other)):
+            payload = json.dumps([item["data"], item["titulo"], item["referencia"]],
+                                 ensure_ascii=False, separators=(",", ":")).encode()
+            self.assertEqual(line, b"UID:" + sha256(payload).hexdigest().encode() + b"@series-de-pregacao")
