@@ -31,6 +31,15 @@ Para testar reservas avulsas sem editar o JSON, repita
 do arquivo durante a execução. Se você também usar `--desde` ou `--ate`,
 o recorte é feito depois de calcular a agenda com todos os bloqueios.
 
+Para reservar vários dias consecutivos, use `--bloquear-periodo INÍCIO FIM`
+com datas AAAA-MM-DD. As duas pontas são inclusivas. Você pode repetir a
+opção e combiná-la com `--bloquear`, inclusive quando as reservas se sobrepõem.
+A série continua na cadência definida e o arquivo de entrada não é alterado.
+
+```sh
+python app.py exemplo.json --bloquear-periodo 2026-12-06 2026-12-20
+```
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.

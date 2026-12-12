@@ -31,7 +31,15 @@ def data_iso(value, campo):
         raise ValueError(f"{campo}: data inexistente no calendário.") from exc
 
 
-def run(data, *, bloqueios_extras=()):
+def periodo_bloqueado(inicio, fim):
+    primeiro = data_iso(inicio, "--bloquear-periodo início")
+    ultimo = data_iso(fim, "--bloquear-periodo fim")
+    if primeiro > ultimo:
+        raise ValueError("--bloquear-periodo: o início deve ser anterior ou igual ao fim.")
+    return primeiro, ultimo
+
+
+def run(data, *, bloqueios_extras=(), periodos_bloqueados=()):
     if not isinstance(data, dict):
         raise ValueError("A entrada deve ser um objeto JSON.")
     if not isinstance(data["mensagens"], list) or any(not isinstance(item, dict) for item in data["mensagens"]):
@@ -53,7 +61,9 @@ def run(data, *, bloqueios_extras=()):
     for indice, item in enumerate(data["mensagens"]):
         if indice:
             atual = proxima(atual)
-        while atual in bloqueios:
+        while atual in bloqueios or any(
+            primeiro <= atual <= ultimo for primeiro, ultimo in periodos_bloqueados
+        ):
             atual = proxima(atual)
         agenda.append({"data": atual.isoformat(), "titulo": texto(item["titulo"]),
                        "referencia": texto(item["referencia"])})
@@ -92,10 +102,14 @@ def main():
     parser.add_argument("--ate", metavar="AAAA-MM-DD", help="Exibir datas até este dia, inclusive")
     parser.add_argument("--bloquear", action="append", default=[], metavar="AAAA-MM-DD",
                         help="Adicionar uma data bloqueada só nesta execução (repetível)")
+    parser.add_argument("--bloquear-periodo", action="append", nargs=2, default=[],
+                        metavar=("INÍCIO", "FIM"),
+                        help="Reservar um período inclusivo só nesta execução (repetível)")
     args = parser.parse_args()
 
     try:
         bloqueios_extras = [data_iso(dia, "--bloquear") for dia in args.bloquear]
+        periodos = [periodo_bloqueado(inicio, fim) for inicio, fim in args.bloquear_periodo]
         desde = data_iso(args.desde, "--desde").isoformat() if args.desde is not None else None
         ate = data_iso(args.ate, "--ate").isoformat() if args.ate is not None else None
         if desde is not None and ate is not None and desde > ate:
@@ -112,7 +126,7 @@ def main():
             )
         if not isinstance(data, dict):
             raise ValueError("A entrada deve ser um objeto JSON.")
-        result = run(data, bloqueios_extras=bloqueios_extras)
+        result = run(data, bloqueios_extras=bloqueios_extras, periodos_bloqueados=periodos)
         if desde is not None or ate is not None:
             agenda = [item for item in result["agenda"]
                       if (desde is None or desde <= item["data"]) and (ate is None or item["data"] <= ate)]
