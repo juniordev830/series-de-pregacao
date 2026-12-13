@@ -10,6 +10,15 @@ def texto(value):
     return value.strip()
 
 
+def texto_exportavel(value, campo):
+    normalizado = texto(value)
+    try:
+        normalizado.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError(f"{campo}: use texto válido em UTF-8.") from None
+    return normalizado
+
+
 def textos(items):
     if not isinstance(items, list):
         raise ValueError("Use uma lista de textos.")
@@ -65,8 +74,12 @@ def run(data, *, bloqueios_extras=(), periodos_bloqueados=()):
             primeiro <= atual <= ultimo for primeiro, ultimo in periodos_bloqueados
         ):
             atual = proxima(atual)
-        agenda.append({"data": atual.isoformat(), "titulo": texto(item["titulo"]),
-                       "referencia": texto(item["referencia"])})
+        prefixo = f"mensagens[{indice + 1}]"
+        agenda.append({
+            "data": atual.isoformat(),
+            "titulo": texto_exportavel(item["titulo"], f"{prefixo}.titulo"),
+            "referencia": texto_exportavel(item["referencia"], f"{prefixo}.referencia"),
+        })
     return {"agenda": agenda, "ultima_data": agenda[-1]["data"] if agenda else None}
 
 

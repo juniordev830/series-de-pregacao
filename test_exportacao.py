@@ -21,9 +21,9 @@ class ExportacaoTest(unittest.TestCase):
         dados = subprocess.check_output([sys.executable, ROOT / "app.py", ROOT / "exemplo.json"])
         resultado = self.exportar(dados)
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
-        self.assertIn(b"DTSTART;VALUE=DATE:20261206\r\n", resultado.stdout)
-        self.assertIn(b"DTSTART;VALUE=DATE:20261220\r\n", resultado.stdout)
-        self.assertNotIn(b"20261213", resultado.stdout)
+        datas = [linha for linha in resultado.stdout.splitlines()
+                 if linha.startswith(b"DTSTART;VALUE=DATE:")]
+        self.assertEqual(datas, [b"DTSTART;VALUE=DATE:20261206", b"DTSTART;VALUE=DATE:20261220"])
         def ids(saida):
             return [linha for linha in saida.replace(b"\r\n ", b"").splitlines()
                     if linha.startswith(b"UID:")]
