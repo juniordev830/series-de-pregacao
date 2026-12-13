@@ -40,6 +40,19 @@ A série continua na cadência definida e o arquivo de entrada não é alterado.
 python app.py exemplo.json --bloquear-periodo 2026-12-06 2026-12-20
 ```
 
+Para guardar períodos junto com a série, inclua o campo opcional
+`periodos_bloqueados` no JSON de entrada. Cada objeto tem `inicio` e `fim`
+no mesmo formato, ambos inclusivos:
+
+```json
+"periodos_bloqueados": [
+  {"inicio": "2026-12-06", "fim": "2026-12-20"}
+]
+```
+
+Esses períodos se somam aos dias de `bloqueios` e às reservas da linha de
+comando. O formato dos relatórios não muda.
+
 ## Fontes e exemplos
 
 Os exemplos incluem referências bíblicas, perguntas e anotações de demonstração. Consulte o texto e o contexto em uma [tradução publicada pela Sociedade Bíblica do Brasil](https://www.sbb.org.br/traducoes-da-biblia). Para aprofundar, o catálogo da [Nova Bíblia de Estudo Almeida](https://www.sbb.org.br/nova-almeida/biblias-de-estudo/biblia-de-estudo-almeida) e o do [Comentário Bíblico Pentecostal do Novo Testamento, CPAD](https://www.cpad.com.br/comentario-biblico-pentecostal-novo-testamento-/p) ajudam a identificar edições. Registre as páginas verificadas na sua própria consulta.

@@ -40,12 +40,25 @@ def data_iso(value, campo):
         raise ValueError(f"{campo}: data inexistente no calendário.") from exc
 
 
-def periodo_bloqueado(inicio, fim):
-    primeiro = data_iso(inicio, "--bloquear-periodo início")
-    ultimo = data_iso(fim, "--bloquear-periodo fim")
+def periodo_bloqueado(inicio, fim, *, campo=None):
+    primeiro = data_iso(inicio, f"{campo}.inicio" if campo else "--bloquear-periodo início")
+    ultimo = data_iso(fim, f"{campo}.fim" if campo else "--bloquear-periodo fim")
     if primeiro > ultimo:
-        raise ValueError("--bloquear-periodo: o início deve ser anterior ou igual ao fim.")
+        raise ValueError(f"{campo or '--bloquear-periodo'}: o início deve ser anterior ou igual ao fim.")
     return primeiro, ultimo
+
+
+def periodos_do_arquivo(periodos):
+    if not isinstance(periodos, list):
+        raise ValueError("periodos_bloqueados: use uma lista de objetos.")
+    for indice, periodo in enumerate(periodos, start=1):
+        campo = f"periodos_bloqueados[{indice}]"
+        if not isinstance(periodo, dict):
+            raise ValueError(f"{campo}: use um objeto com inicio e fim.")
+        for chave in ("inicio", "fim"):
+            if not isinstance(periodo.get(chave), str) or not periodo[chave].strip():
+                raise ValueError(f"{campo}.{chave}: use uma data no formato AAAA-MM-DD.")
+        yield periodo_bloqueado(periodo["inicio"], periodo["fim"], campo=campo)
 
 
 def run(data, *, bloqueios_extras=(), periodos_bloqueados=()):
@@ -60,6 +73,17 @@ def run(data, *, bloqueios_extras=(), periodos_bloqueados=()):
         raise ValueError("O intervalo excede o limite do calendário.") from exc
     bloqueios = {data_iso(dia, "bloqueios") for dia in textos(data["bloqueios"])}
     bloqueios.update(bloqueios_extras)
+    periodos = sorted((*periodos_do_arquivo(data.get("periodos_bloqueados", [])), *periodos_bloqueados))
+    indice_periodo = 0
+
+    def bloqueada(dia):
+        nonlocal indice_periodo
+        while indice_periodo < len(periodos) and periodos[indice_periodo][1] < dia:
+            indice_periodo += 1
+        return dia in bloqueios or (
+            indice_periodo < len(periodos) and periodos[indice_periodo][0] <= dia
+        )
+
     agenda = []
     def proxima(dia):
         try:
@@ -70,9 +94,7 @@ def run(data, *, bloqueios_extras=(), periodos_bloqueados=()):
     for indice, item in enumerate(data["mensagens"]):
         if indice:
             atual = proxima(atual)
-        while atual in bloqueios or any(
-            primeiro <= atual <= ultimo for primeiro, ultimo in periodos_bloqueados
-        ):
+        while bloqueada(atual):
             atual = proxima(atual)
         prefixo = f"mensagens[{indice + 1}]"
         agenda.append({
