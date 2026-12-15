@@ -6,12 +6,21 @@ Distribua sermões em datas semanais e pule dias reservados para outras atividad
 
 ## Rodar
 
-Python 3.10 ou mais recente. Cada execução lê um JSON local e imprime outro JSON no terminal.
+Na raiz do projeto, use Python 3.10 ou mais recente. A agenda em JSON ou CSV
+não exige instalação de pacotes. Instale também Node.js 18 ou mais recente
+para exportar para calendário e executar a suíte completa.
 
 ```bash
 python app.py exemplo.json
-python -m unittest -v
+python -m unittest discover -v
 ```
+
+O exemplo agenda duas mensagens, em **6 e 20 de dezembro de 2026**, e
+pula o dia 13, que está reservado. Para montar outra série, copie
+`exemplo.json` para um novo arquivo e altere `inicio`, `intervalo_semanas`
+e a lista `mensagens` (cada item tem `titulo` e `referencia`). Se houver
+datas já reservadas, informe-as em `bloqueios` e passe o caminho da cópia
+ao programa.
 
 ## Uso
 
@@ -40,6 +49,10 @@ A série continua na cadência definida e o arquivo de entrada não é alterado.
 python app.py exemplo.json --bloquear-periodo 2026-12-06 2026-12-20
 ```
 
+Ao rodar o exemplo de bloqueio acima, as mensagens passam para
+**27/12/2026 e 03/01/2027**. O dia 20 também fica de fora porque o fim
+do período é inclusivo. O arquivo original não muda.
+
 Para guardar períodos junto com a série, inclua o campo opcional
 `periodos_bloqueados` no JSON de entrada. Cada objeto tem `inicio` e `fim`
 no mesmo formato, ambos inclusivos:
@@ -65,12 +78,15 @@ relatório e gera um evento de dia inteiro por mensagem, com a passagem bíblica
 na descrição.
 
 ```sh
-python app.py exemplo.json > agenda.json
-node exportar-agenda.mjs < agenda.json > serie.ics
+demo_dir="$(mktemp -d)"
+python app.py exemplo.json > "$demo_dir/agenda.json" &&
+  node exportar-agenda.mjs < "$demo_dir/agenda.json" > "$demo_dir/serie.ics"
+printf '%s\n' "$demo_dir/serie.ics"
 ```
 
-Importe `serie.ics` no seu aplicativo de calendário. No exemplo, as mensagens
-ficam em 6 e 20 de dezembro porque o dia 13 está reservado.
+Confira o arquivo no caminho exibido. Para experimentar a importação, use
+um calendário de teste separado para não misturar as mensagens fictícias
+com os seus compromissos.
 
 ## Exportação para planilha
 
