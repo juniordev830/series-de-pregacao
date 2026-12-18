@@ -4,6 +4,34 @@
 
 Distribua sermões em datas semanais e pule dias reservados para outras atividades.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI monta a agenda descontando os períodos indisponíveis. O CSV sai diretamente da CLI; um conversor separado em Node.js lê o relatório JSON e produz o calendário ICS.
+
+```mermaid
+flowchart TD
+  subgraph APP["Componentes do projeto"]
+    IN("Série de exemplo<br/>exemplo.json")
+    CLI("Entrada e opções<br/>app.py · main")
+    CORE("Datas e bloqueios<br/>app.py · run")
+    OUT("Agenda JSON<br/>app.py · saída padrão")
+    CSV("Relatório de mensagens<br/>relatorio_csv.py")
+    ICS("Calendário iCalendar<br/>exportar-agenda.mjs")
+    IN -->|"fornece mensagens e datas"| CLI
+    CLI -->|"aplica o calendário e os bloqueios"| CORE
+    CORE -->|"produz a agenda padrão"| OUT
+    CORE -->|"fornece mensagens para exportar"| CSV
+    OUT -->|"passa a agenda pelo terminal"| ICS
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class IN,CLI,CORE,OUT,CSV,ICS card;
+  style APP fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e exemplos: [`exemplo.json`](exemplo.json) · [`app.py`](app.py) · [`relatorio_csv.py`](relatorio_csv.py) · [`exportar-agenda.mjs`](exportar-agenda.mjs).
+
 ## Rodar
 
 Na raiz do projeto, use Python 3.10 ou mais recente. A agenda em JSON ou CSV
