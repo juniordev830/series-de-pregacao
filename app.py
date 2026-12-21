@@ -132,7 +132,10 @@ MAX_JSON_BYTES = 1_000_000
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("entrada", help="Arquivo JSON com os dados ou - para a entrada padrão")
-    parser.add_argument("--csv", action="store_true", help="Exportar as datas e passagens da série em CSV")
+    formatos = parser.add_mutually_exclusive_group()
+    formatos.add_argument("--csv", action="store_true", help="Exportar as datas e passagens da série em CSV")
+    formatos.add_argument("--so-datas", action="store_true",
+                          help="Exibir apenas as datas em JSON, sem títulos nem passagens")
     parser.add_argument("--desde", metavar="AAAA-MM-DD", help="Exibir datas a partir deste dia, inclusive")
     parser.add_argument("--ate", metavar="AAAA-MM-DD", help="Exibir datas até este dia, inclusive")
     parser.add_argument("--bloquear", action="append", default=[], metavar="AAAA-MM-DD",
@@ -170,6 +173,9 @@ def main():
         parser.exit(2, "O JSON tem níveis de aninhamento demais.\n")
     except (KeyError, TypeError, ValueError, UnicodeError, OSError) as exc:
         parser.exit(2, f"Erro nos dados ou na execução: {exc}\n")
+
+    if args.so_datas:
+        result["agenda"] = [{"data": item["data"]} for item in result["agenda"]]
 
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.csv:

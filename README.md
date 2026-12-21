@@ -63,6 +63,12 @@ As mesmas opções funcionam com `--csv` e com o JSON enviado ao conversor de ca
 python app.py exemplo.json --desde 2026-12-13 --ate 2026-12-31
 ```
 
+Para compartilhar só as datas, use `python app.py exemplo.json --so-datas`.
+O JSON mantém `agenda` e `ultima_data`, mas cada mensagem exibe apenas
+`data`, sem título nem passagem. Bloqueios e recortes continuam valendo.
+Esse formato não combina com `--csv`; para gerar eventos com títulos e
+passagens no calendário, use o JSON padrão.
+
 Para testar reservas avulsas sem editar o JSON, repita
 `--bloquear AAAA-MM-DD` para cada data. Essas datas se somam aos bloqueios
 do arquivo durante a execução. Se você também usar `--desde` ou `--ate`,

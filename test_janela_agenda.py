@@ -47,3 +47,19 @@ class JanelaAgendaTest(unittest.TestCase):
                 self.assertEqual(resultado.returncode, 2)
                 self.assertEqual(resultado.stdout, "")
                 self.assertIn(msg, resultado.stderr)
+
+    def test_so_datas_preserva_bloqueios_e_recorte_sem_expor_conteudo(self):
+        resultado = self.executar("--so-datas", "--bloquear", "2026-12-06", "--ate", "2026-12-20")
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(json.loads(resultado.stdout), {
+            "agenda": [{"data": "2026-12-20"}], "ultima_data": "2026-12-20",
+        })
+        vazio = self.executar("--so-datas", "--desde", "2026-12-21")
+        self.assertEqual(vazio.returncode, 0, vazio.stderr)
+        self.assertEqual(json.loads(vazio.stdout), {"agenda": [], "ultima_data": None})
+
+    def test_so_datas_e_csv_sao_incompativeis(self):
+        resultado = self.executar("--so-datas", "--csv")
+        self.assertEqual(resultado.returncode, 2)
+        self.assertEqual(resultado.stdout, "")
+        self.assertIn("not allowed with argument", resultado.stderr)
