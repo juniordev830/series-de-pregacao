@@ -12,6 +12,8 @@ def texto(value):
 
 def texto_exportavel(value, campo):
     normalizado = texto(value)
+    if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", normalizado):
+        raise ValueError(f"{campo}: caracteres de controle inválidos.")
     try:
         normalizado.encode("utf-8")
     except UnicodeEncodeError:

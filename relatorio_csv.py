@@ -1,4 +1,5 @@
 import csv
+import re
 
 
 def celula(valor):
@@ -6,7 +7,8 @@ def celula(valor):
     if not isinstance(valor, str):
         return valor
     prefixos = ("=", "+", "-", "@", "＝", "＋", "－", "＠")
-    if valor.lstrip().startswith(prefixos) or valor.startswith(("\t", "\r", "\n")):
+    inicio = re.match(r"[\s\ufeff]*", valor).group()
+    if valor[len(inicio):].startswith(prefixos) or any(c in inicio for c in "\t\r\n"):
         return "'" + valor
     return valor
 

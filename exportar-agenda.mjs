@@ -1,9 +1,32 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readSync } from 'node:fs';
+
+const MAX_REPORT_BYTES = 8 * 1024 * 1024;
+
+// Read no more than one byte past the limit, even for piped input.
+function readReport() {
+  const chunks = [];
+  let total = 0;
+  while (total <= MAX_REPORT_BYTES) {
+    const chunk = Buffer.allocUnsafe(Math.min(65536, MAX_REPORT_BYTES + 1 - total));
+    const size = readSync(0, chunk, 0, chunk.length, null);
+    if (size === 0) break;
+    chunks.push(chunk.subarray(0, size));
+    total += size;
+  }
+  if (total > MAX_REPORT_BYTES) throw new Error('Relatório excede o limite de 8 MiB.');
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, total));
+    return JSON.parse(text);
+  } catch {
+    // Parser errors may attach the original, potentially private input.
+    throw new Error('Relatório JSON ou UTF-8 inválido.');
+  }
+}
 
 function texto(valor) {
   if (typeof valor !== 'string' || !valor.trim() ||
-      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(valor)) {
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\ud800-\udfff]/u.test(valor)) {
     throw new Error('Título ou referência inválida.');
   }
   return valor.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n')
@@ -34,8 +57,11 @@ function calendario(relatorio) {
   const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Series de Pregacao//Agenda//PT-BR'];
   const primeiraOcorrencia = new Map();
   for (const [indice, evento] of relatorio.agenda.entries()) {
+    if (!evento || typeof evento !== 'object' || Array.isArray(evento)) {
+      throw new Error('Evento inválido.');
+    }
     const { data, titulo, referencia } = evento;
-    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data) || data.startsWith('0000-')) {
       throw new Error('Data fora do formato AAAA-MM-DD.');
     }
     const instante = new Date(data + 'T00:00:00Z');
@@ -62,7 +88,7 @@ function calendario(relatorio) {
 }
 
 try {
-  const relatorio = JSON.parse(readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
+  const relatorio = readReport();
   process.stdout.write(calendario(relatorio));
 } catch (erro) {
   process.stderr.write('Erro ao exportar a agenda: ' + erro.message + '\n');
