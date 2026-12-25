@@ -6,7 +6,7 @@ Organização de séries de sermões e exportação de agenda. app.py monta o ca
 
 **Tecnologias identificadas** · Python, JavaScript, Node.js.
 
-**Revisão de referência** · `88a9ba441da4`.
+**Revisão de referência** · versão 0.1.1.
 
 ```mermaid
 flowchart TD
@@ -14,6 +14,7 @@ flowchart TD
     CLI --> Rules["app.py · run"]
     Rules --> Standard["Resultado da análise"]
     Standard --> CSV["relatorio_csv.py"]
+    Standard --> ICS["exportar-agenda.mjs · valida e exporta ICS"]
 ```
 
 ## Mapa do código

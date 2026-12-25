@@ -2,7 +2,7 @@
 
 **Navegação** · [Rodar](#rodar) · [Uso](#uso) · [Fontes e exemplos](#fontes-e-exemplos) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Distribua sermões em datas semanais e pule dias reservados para outras atividades.
+Versão **0.1.1** — distribua sermões em datas semanais e pule dias reservados para outras atividades.
 
 ## Mapa de arquitetura
 
@@ -18,7 +18,7 @@ flowchart TD
     CORE("Datas e bloqueios<br/>app.py · run")
     OUT("Agenda JSON<br/>app.py · saída padrão")
     CSV("Relatório de mensagens<br/>relatorio_csv.py")
-    ICS("Calendário iCalendar<br/>exportar-agenda.mjs")
+    ICS("Validação de relatório e calendário iCalendar<br/>exportar-agenda.mjs")
     IN -->|"fornece mensagens e datas"| CLI
     CLI -->|"aplica o calendário e os bloqueios"| CORE
     CORE -->|"produz a agenda padrão"| OUT
@@ -140,3 +140,45 @@ cat exemplo.json | python app.py -
 Como testaria uma sequência com duas datas não disponíveis e mudança de mês? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+
+## Segurança, pacote fonte e validação
+
+O JSON original tem limite de 1 MB; o conversor ICS aceita até 8 MiB de
+relatório (inclusive), considerando a expansão da saída JSON. Recusa
+UTF-8 inválido e pares substitutos Unicode incompletos, sem reproduzir
+trechos do relatório no diagnóstico de sintaxe. O calendário aceita anos
+de 0001 a 9999; os campos de texto rejeitam controles ISO, salvo tabulação
+e quebras de linha, e preservam acentos e emojis. CSV neutraliza marcadores
+de fórmula mesmo após espaços ou BOM; importadores podem se comportar de
+modo diferente, portanto importe campos não confiáveis como texto.
+
+Com Python 3.10+ e Node.js 18+, gere e teste o pacote fonte local:
+
+```sh
+python tools/package_source.py
+python tools/verify_source.py
+python tools/benchmark.py
+```
+
+O ZIP inclui somente fontes, documentação, exemplos e testes explícitos,
+não arquivos pessoais ou dependências instaladas. Duas construções
+idênticas são comparadas e todas as verificações são executadas na extração.
+O destino existente não é substituído. Para reverter, use uma cópia do
+commit anterior em outra pasta, conservando as entradas originais. Nada
+é enviado a serviços externos.
+
+Medição local de domínio, Linux/Python 3.12.16, mediana de três rodadas
+após uma de aquecimento, com 10/1.000/5.000 mensagens fictícias:
+0,022/1,755/9,103 ms. Exclui leitura e escrita, não é teste de carga.
+
+A aplicação opera em arquivos locais e não autentica, sincroniza nem
+criptografa dados. Use diretórios privados e entradas regulares de confiança.
+A saída pode conter títulos e referências; use `--so-datas` para compartilhar
+somente datas. Redirecionamentos de terminal são responsabilidade do
+usuário: escolha um novo destino para não sobrescrever exportações.
+A importação em Google Calendar, Outlook ou Apple Calendar não foi
+testada. O exemplo contém apenas títulos e referências, sem texto editorial.
+Não existe licença autoral declarada; o pacote serve à validação privada
+pelo mantenedor, sem autorização documentada de redistribuição comercial.
+Veja o [histórico](CHANGELOG.md).

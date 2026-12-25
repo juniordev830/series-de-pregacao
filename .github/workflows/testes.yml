@@ -26,3 +26,5 @@ jobs:
         run: python -m unittest discover -v
       - name: Executar exemplo
         run: python app.py exemplo.json
+      - name: Verificar pacote fonte independente
+        run: python tools/verify_source.py
